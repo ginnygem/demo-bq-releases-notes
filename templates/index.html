@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BigQuery Release Notes Explorer</title>
+  <meta name="description" content="A premium tracker for Google Cloud BigQuery release notes, enabling developers to search, filter, and share updates on X/Twitter.">
+  
+  <!-- Prevent Flash of Unstyled Content (FOUC) by applying saved theme early -->
+  <meta name="color-scheme" content="light dark">
+  <script>
+    {
+      const savedTheme = localStorage.getItem("color-scheme") || "dark"; // Default to dark for premium feel
+      document.querySelector('meta[name="color-scheme"]').content = savedTheme === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    }
+  </script>
+  
+  <!-- Typography from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+  <!-- Background Glow FX -->
+  <div class="glow-bg glow-1"></div>
+  <div class="glow-bg glow-2"></div>
+
+  <div class="app-container">
+    <header class="app-header">
+      <div class="logo-area">
+        <svg class="logo" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2005/svg">
+          <path d="M19.25 10H21V19C21 20.1 20.1 21 19 21H5C3.9 21 3 20.1 3 19V5C3 3.9 3.9 3 5 3H14V4.75" stroke="url(#logo-grad-1)" stroke-width="2" stroke-linecap="round"/>
+          <path d="M12 17C14.7614 17 17 14.7614 17 12C17 9.23858 14.7614 7 12 7C9.23858 7 7 9.23858 7 12C7 14.7614 9.23858 17 12 17Z" fill="url(#logo-grad-2)"/>
+          <path d="M12 14C13.1046 14 14 13.1046 14 12C14 10.8954 13.1046 10 12 10C10.8954 10 10 10.8954 10 12C10 13.1046 10.8954 14 12 14Z" fill="var(--color-accent-gcp)"/>
+          <path d="M16.5 4.5L19.5 7.5M19.5 4.5L16.5 7.5" stroke="var(--color-accent-gcp)" stroke-width="2" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="logo-grad-1" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#4285F4"/>
+              <stop offset="1" stop-color="#34A853"/>
+            </linearGradient>
+            <linearGradient id="logo-grad-2" x1="7" y1="7" x2="17" y2="17" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#EA4335"/>
+              <stop offset="1" stop-color="#FBBC05"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="title-sub">
+          <h1>BigQuery</h1>
+          <span class="badge-title">Release Notes</span>
+        </div>
+      </div>
+      
+      <div class="header-controls">
+        <button id="theme-toggle" class="btn-icon" aria-label="Toggle light/dark theme" title="Toggle theme">
+          <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+          <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+        <button id="refresh-btn" class="btn-primary" aria-label="Refresh notes" title="Fetch latest notes">
+          <svg class="spinner-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Interactive Search and Filters Section -->
+    <section class="filters-section">
+      <div class="search-bar">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" id="search-input" placeholder="Search release notes by keywords, dates, features..." aria-label="Search release notes">
+        <button id="search-clear-btn" class="btn-clear" aria-label="Clear search" hidden>&times;</button>
+      </div>
+      
+      <div class="badge-filters" role="group" aria-label="Filter updates by type">
+        <button class="filter-chip active" data-filter="all">
+          <span>All Updates</span>
+          <span class="chip-count" id="count-all">0</span>
+        </button>
+        <button class="filter-chip" data-filter="feature">
+          <span class="dot dot-feature"></span>
+          <span>Features</span>
+          <span class="chip-count" id="count-feature">0</span>
+        </button>
+        <button class="filter-chip" data-filter="changed">
+          <span class="dot dot-changed"></span>
+          <span>Changes</span>
+          <span class="chip-count" id="count-changed">0</span>
+        </button>
+        <button class="filter-chip" data-filter="deprecated">
+          <span class="dot dot-deprecated"></span>
+          <span>Deprecations</span>
+          <span class="chip-count" id="count-deprecated">0</span>
+        </button>
+        <button class="filter-chip" data-filter="other">
+          <span class="dot dot-other"></span>
+          <span>General</span>
+          <span class="chip-count" id="count-other">0</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Content Feed Area -->
+    <main class="feed-main">
+      <!-- Loading Skeleton (Shown during fetch) -->
+      <div id="loading-state" class="loading-state" hidden>
+        <div class="skeleton-card">
+          <div class="skeleton-header">
+            <div class="skeleton-date"></div>
+            <div class="skeleton-badge"></div>
+          </div>
+          <div class="skeleton-body">
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+          </div>
+        </div>
+        <div class="skeleton-card">
+          <div class="skeleton-header">
+            <div class="skeleton-date"></div>
+            <div class="skeleton-badge"></div>
+          </div>
+          <div class="skeleton-body">
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error State (Shown if API fails) -->
+      <div id="error-state" class="error-state" hidden>
+        <svg class="error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <h3>Failed to fetch release notes</h3>
+        <p id="error-message">The server returned an error. Please try again later.</p>
+        <button id="retry-btn" class="btn-primary">Retry Connection</button>
+      </div>
+
+      <!-- Empty State (No search results) -->
+      <div id="empty-state" class="empty-state" hidden>
+        <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          <line x1="8" y1="11" x2="14" y2="11"></line>
+        </svg>
+        <h3>No matching updates found</h3>
+        <p>Try modifying your search keywords or choosing a different filter category.</p>
+      </div>
+
+      <!-- Timeline Feed -->
+      <div id="notes-timeline" class="notes-timeline">
+        <!-- Rendered dynamically by JavaScript -->
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <p>Data synced from the official <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener">GCP BigQuery Release Notes RSS Feed</a>.</p>
+      <p>&copy; 2026 BigQuery Release Notes Explorer.</p>
+    </footer>
+  </div>
+
+  <!-- Twitter / X Share Composer Modal (dialog) -->
+  <dialog id="tweet-dialog" class="tweet-dialog">
+    <div class="dialog-content">
+      <header class="dialog-header">
+        <h2>Post to X / Twitter</h2>
+        <button class="btn-close-modal" id="close-modal-btn" aria-label="Close modal">&times;</button>
+      </header>
+      
+      <div class="dialog-body">
+        <div class="original-snippet">
+          <div class="snippet-meta">
+            <span id="snippet-date" class="snippet-date">July 01, 2026</span>
+            <span id="snippet-type" class="badge">Feature</span>
+          </div>
+          <div id="snippet-text" class="snippet-text">
+            TimesFM pre-trained models are now generally available in Connected Sheets...
+          </div>
+        </div>
+
+        <div class="composer-area">
+          <label for="tweet-textarea">Edit your post:</label>
+          <textarea id="tweet-textarea" rows="6" placeholder="What's happening?"></textarea>
+          
+          <div class="composer-footer">
+            <div class="char-counter">
+              <svg class="progress-ring" width="24" height="24">
+                <circle class="progress-ring-bg" stroke="var(--color-border)" stroke-width="2.5" fill="transparent" r="10" cx="12" cy="12"/>
+                <circle id="progress-ring-bar" class="progress-ring-bar" stroke="var(--color-accent-gcp)" stroke-width="2.5" fill="transparent" r="10" cx="12" cy="12"/>
+              </svg>
+              <span id="char-count-text">280</span>
+            </div>
+            <button id="post-btn" class="btn-tweet-action">
+              <svg class="x-logo-svg" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+              </svg>
+              <span>Post</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- JS Logic -->
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
